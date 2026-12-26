@@ -166,6 +166,8 @@ dialog{border-width:1px 0 0;margin:auto 0 0;width:100%;max-width:100%;border-rad
 .klein>:is(label,.field){display:none!important}.klein #stat:not(.bad){position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}#elist:not(:empty){margin-top:14px}
 #fxn{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:12px;align-items:center;margin-top:24px;padding:14px 20px;border-radius:26px;background:var(--panel);text-align:start;font-weight:400}#fxn b{display:block;font-weight:600}#fxn small{font-size:15px;color:var(--mute)}
 #plus{position:fixed;z-index:19;right:max(24px,calc((100vw - 1180px)/2 + 40px));bottom:24px;height:60px;padding:0 26px 0 20px;display:flex;align-items:center;gap:10px;background:var(--aus);color:#000;box-shadow:0 10px 30px rgb(0 0 0/.55)}#plus svg{width:26px;height:26px;stroke-width:2.6}#plus:disabled{opacity:1;background:#5c4f0d}
+#rat{position:relative;margin-top:10px;padding:16px;border-radius:22px;background:color-mix(in srgb,var(--frei) 9%,#131315)}#rat[hidden]{display:none}#rat.neu{animation:auf .3s cubic-bezier(.2,.8,.2,1)}
+#rat h3{margin:0;font-size:16px;font-weight:600;line-height:1.25;padding-right:36px}#rat .rb{display:block;margin-top:6px;font:600 38px/1.1 "Funnel Display",system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--frei);width:fit-content}#rat p{color:#c9c9ce;font-size:15px;line-height:1.45;margin-top:8px}#rat .err{color:#ff7a70}#rat .err:empty{display:none}#rat .ton{--t:var(--frei);width:100%;height:50px;margin-top:14px;border-radius:18px}#rat .rx{position:absolute;top:4px;right:6px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:none;color:var(--mute)}#rat .rx:hover{color:var(--ink)}#rat .rx svg{width:20px;height:20px}
 #ad[open]{animation:auf .22s cubic-bezier(.2,.8,.2,1)}.ado{display:flex;align-items:center;justify-content:space-between;gap:12px}.ado h2{font-size:26px}#ad-x{width:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:#2a2a2d;flex:none}
 #ad-s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin-top:16px;border-radius:999px;background:#212124}#ad-s button{padding:0 8px;font-size:15px;color:var(--mute)}#ad-s [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #ad form{display:block;margin:0}#ad form input{width:100%;height:52px;border-radius:16px;border:2px solid var(--line);background:var(--bg);padding:0 16px;font-size:17px}#ad form .gross{height:66px;border-radius:20px;font:600 32px/1 "Funnel Display",system-ui,sans-serif;font-variant-numeric:tabular-nums}#ad form input:focus{border-color:var(--ink);outline:0}#ad form .pri{width:100%;height:54px;margin-top:12px;border-radius:18px}
@@ -202,7 +204,7 @@ dialog{border-width:1px 0 0;margin:auto 0 0;width:100%;max-width:100%;border-rad
   <div><form class="pay" id="pay"><button type="button" id="payk" hidden><span></span><b></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button><label for="sal" id="sall">Nettoeinkommen</label>
    <div class="field"><input id="sal" inputmode="decimal" autocomplete="off" placeholder="0,00" enterkeyhint="done" disabled><span>€</span><button id="save" disabled>Speichern</button></div>
    <p id="stat" role="status">Wird geladen …</p><button type="button" class="lnk" id="nx" hidden></button></form>
-   <div id="elist"></div></div></div>
+   <div id="rat" role="status" hidden></div><div id="elist"></div></div></div>
  <div class="split" id="split"></div><dl class="nums" id="nums"></dl><p id="pf"><span></span><b></b></p>
 </div></header>
 <button type="button" id="plus" aria-haspopup="dialog" aria-label="Ausgabe oder Einnahme eintragen" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span aria-hidden="true">Eintragen</span></button>
@@ -350,7 +352,19 @@ function extras(s){const L=E.filter(x=>x.m===m).sort((a,b)=>b.ts-a.ts);if(!L.len
  return(open.ein?L:L.slice(0,3)).map(x=>`<button class="row" data-x="${esc(x.id)}"><span><b>${esc(x.text)}</b><small>${esc(day(x.datum))}</small></span><span class="num">+ ${eur(x.cent)}</span>${pen}</button>`).join('')
   +(L.length>3?`<button class="mehr" data-ev aria-expanded="${!!open.ein}"><span>${open.ein?'Weniger zeigen':L.length===4?'1 weitere zeigen':L.length-3+' weitere zeigen'}</span>${pen}</button>`:'')
   +(s===undefined?`<p>Zählt mit, sobald dein Einkommen für ${MN[m%12]} drinsteht.</p>`:`<p class="eg"><span>Mit Einkommen zusammen</span><span class="num">${eur(s)}</span></p>`)}
-function hero(){const F=fix(m),A=spent(m),I=inv(m),d=draft===null?null:cents(draft),s0=draft===null?G.get(m):draft.trim()===''||isNaN(d)?undefined:d,s=s0===undefined?s0:s0+ext(m),M=MN[m%12],ok=both();
+// Vorgeschlagene Sparrate: immer 30 % vom Gehalt, schon beim Tippen und unabhängig vom Sparziel
+const RATE=30;let ratN=null,ratH='',ratC=null,ratW='';try{ratW=localStorage.getItem('spartipp')||''}catch{}
+function ratM(w){ratW=w;try{localStorage.setItem('spartipp',w)}catch{}}
+function tipp(){ratC=null;if(!both())return'';const tippt=gauf||draft!==null,s=draft===null?G.get(m):cents(draft);if(!s||!tippt&&(ratW===ym(m)||m<now()&&ratN!==m))return'';
+ const n=Math.round(s*RATE/100),h=X.reduce((q,x)=>x.m===m&&(x.ziel||kat(x)==='Sparen')?q+x.cent:q,0),c=n-h,kopf=`<h3><span data-p>Vorgeschlagene Sparrate ${RATE}&nbsp;%</span></h3><b class="rb">${eur(n)}</b>`;
+ if(tippt)return kopf;if(c<=0)return'';const auf=y=>y&&saved(y)<y.cent,z=auf(ziel())?ziel():Z.find(auf)||null,r=geld(m)-weg(m);ratC={c,z};
+ return kopf+`<button type="button" class="rx" aria-label="Sparrate ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><p>${h?`${eur(h)} hast du schon zurückgelegt.`:'Leg den Betrag am besten gleich zur Seite.'}${r<c?` Achtung: Im ${MN[m%12]} ${r>0?`sind nur noch ${eur(r)} frei`:'ist nichts mehr frei'}.`:''}</p><p class="err" role="alert"></p><button type="button" class="pri ton" data-rat>${h?`Noch ${eur(c)} zurücklegen`:z?`Zu „${esc(z.name)}“ legen`:'Zurücklegen'}</button>`}
+function rat(){const e=$('rat'),t=tipp();if(t===ratH)return;ratH=t;e.setAttribute('aria-live',gauf||draft!==null?'off':'polite');if(t)e.classList.toggle('neu',e.hidden);e.innerHTML=t;e.hidden=!t}
+$('rat').onclick=async e=>{if(e.target.closest('.rx')){ratM(ym(m));rat();toast('Sparrate für '+MN[m%12]+' ausgeblendet',()=>{ratM('');rat()});return}
+ const b=e.target.closest('[data-rat]');if(!b||!ratC)return;const{c,z}=ratC,p='ausgaben/s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);b.disabled=true;
+ if(!await write(p,{text:z?z.name:'Sparrate',cent:c,datum:iso(),monat:ym(m),ts:Date.now(),kat:'Sparen',ziel:z?z.id:null})){b.disabled=false;const f=$('rat').querySelector('.err');if(f)f.textContent='Nicht gespeichert. Versuch es noch einmal.';return}
+ blitz('#b4f0a0');toast(`${eur(c)} ${z?`für „${z.name}“ `:''}zurückgelegt`,()=>write(p,null))};
+function hero(){rat();const F=fix(m),A=spent(m),I=inv(m),d=draft===null?null:cents(draft),s0=draft===null?G.get(m):draft.trim()===''||isNaN(d)?undefined:d,s=s0===undefined?s0:s0+ext(m),M=MN[m%12],ok=both();
  $('mon').textContent=ok||dead?long(m):'…';const kl=ok&&G.has(m)&&!gauf&&draft===null;$('pay').classList.toggle('klein',kl);$('payk').hidden=!kl;if(kl){$('payk').children[0].textContent=(KONF().geld==='anfang'?'Einkommen für '+M:'Einkommen von Ende '+MN[(m+11)%12]);$('payk').children[1].textContent=eur(G.get(m))}$('fxn').hidden=!ok||K.length>0;$('sall').textContent=ok||dead?KONF().geld==='anfang'?'Nettoeinkommen für '+M:'Nettoeinkommen von Ende '+MN[(m+11)%12]:'Nettoeinkommen';$('monb').disabled=!ok;$('prev').disabled=m<=first();$('next').disabled=m>=last();
  const nx=ok&&KONF().geld!=='anfang'&&m===now()&&new Date().getDate()>24&&!G.has(m+1);$('nx').hidden=!nx;if(nx)$('nx').textContent=`Neues Einkommen schon da? Für ${MN[(m+1)%12]} eintragen`;
  $('elist').innerHTML=ok?extras(s):'';$('big').dataset.s='';if(!ok){big(dead?'Nicht da':'…');$('split').innerHTML=$('nums').innerHTML='';return}
@@ -506,7 +520,7 @@ async function store(){if(draft===null){if(G.has(m))stat('Gespeichert');else sta
  if(!both())return false;const i=m,t=draft,old=G.get(i);
  if(t.trim()===''){draft=null;if(old===undefined){draw();return true}G.delete(i);draw();if(!await write('gehalt/'+ym(i),null)){G.set(i,old);draw();return false}toast(`Einkommen für ${long(i)} gelöscht`,()=>write('gehalt/'+ym(i),{cent:old}));return true}
  const c=cents(t);if(isNaN(c)){stat('Bitte als Zahl eingeben, zum Beispiel 2.000,00',1);return false}
- draft=null;if(c===old){stat('Gespeichert');draw();return true}G.set(i,c);draw();
+ draft=null;ratN=i;if(ratW===ym(i))ratM('');if(c===old){stat('Gespeichert');draw();return true}G.set(i,c);draw();
  if(!await write('gehalt/'+ym(i),{cent:c})){if(m===i&&draft===null)draft=t;old===undefined?G.delete(i):G.set(i,old);draw();return false}return true}
 // Beim Monatswechsel laufen alle Beträge vom alten zum neuen Wert, wie der große Betrag oben
 let rollS=null,rollA=0,gauf=false;
